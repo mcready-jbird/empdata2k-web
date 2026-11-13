@@ -36,7 +36,8 @@ a.proj{position:absolute;display:block;overflow:hidden;white-space:nowrap;text-i
                  empdata2k - tHE oFFiCiAL hOMEPAGE - 1999-2026
            (tURN oN jAVASCRiPT tO sEE tHE kNiGHTS aND tHE dRAGON)
 
-      pROJECTS: <a href="https://pineapple.empdata2k.com/">pineapple</a> - sTAY aWAKE, lOOK aCTiVE
+      pROJECTS: <a href="https://github.com/empdata2k/claude-profile">claude-profile</a> - mANY lOGiNS, oNE cLAUDE cODE
+                <a href="https://pineapple.empdata2k.com/">pineapple</a> - sTAY aWAKE, lOOK aCTiVE
                 <a href="garden.html">bosch</a> - <a href="garden.html">tHE gARDEN</a>, <a href="haywain.html">tHE hAYWAiN</a>, <a href="anthony.html">sT aNTHONY</a>
 </pre></noscript>
 <script>
@@ -83,9 +84,21 @@ var LOGO_SHADOW = '#2a2aa8';
 // one entry = pixel icon (7x8 px -> 7 cols x 4 rows of half blocks) + 3 text rows.
 // icon letters index PCOL, '.' is transparent; info/info2 print grey on the right edge.
 var PCOL = {g:'#55ff55', d:'#00aa00', y:'#ffe14a', n:'#ffd21e', N:'#e08a00', o:'#7a3000',
-            k:'#000000', w:'#ffffff', r:'#ff5555', b:'#5555ff', p:'#ffb0c8'};
+            k:'#000000', w:'#ffffff', r:'#ff5555', b:'#5555ff', p:'#ffb0c8',
+            c:'#e07a52', B:'#7fa8ff', K:'#000000', m:'#2a3a9a'};   // clay face, light blue face, its pupils and mouth
 // shut: how the icon closes its eyes when it blinks (default: the black 'k' pupils go yellow)
 var PROJECTS = [
+  { name:'claude-profile', url:'https://github.com/empdata2k/claude-profile',
+    tag:'mANY lOGiNS, oNE cLAUDE cODE', info:'wiNDOWS cLi tOOL', info2:'pYTHON, MiT LiCENSE',
+    shut:{k:'c', K:'B'},                // two profiles: a clay face in front, a blue one behind it
+    icon:["......BBBB.",
+          ".....BBBBBB",
+          ".ccccBKBBKB",
+          "ccccccBBBBB",
+          "ckcckcBmmBB",
+          "ccccccBBBB.",
+          "ccoocc.....",
+          ".cccc......"] },
   { name:'pineapple', url:'https://pineapple.empdata2k.com/',
     tag:'sTAY aWAKE, lOOK aCTiVE', info:'wiNDOWS tRAY uTiLiTY', info2:'bUiLT oN .NET 10',
     icon:["...g...",
@@ -113,7 +126,7 @@ var PROJECTS = [
 ];
 // subs: a project made of several pages shows their names as its tag line, comma separated
 PROJECTS.forEach(function(p){ if (p.subs) p.tag = p.subs.map(function(s){ return s.label; }).join(', '); });
-var ICON_COL = 6, TEXT_COL = 16, PROJ_H = 4;
+var ICON_COL = 6, TEXT_COL = 16, PROJ_H = 4;   // a 7 px icon starts at ICON_COL, wider ones keep its centre (iconCol)
 var PROJ_GAP = 2;                       // empty rows between two project entries
 var TAG_ROW = Math.ceil((PROJ_H-3)/2)+1;   // the tag line's row inside an entry
 var BLINK_EVERY = 90, BLINK_LEN = 4;   // icons blink every 4.5s, and once more while hovered
@@ -151,8 +164,10 @@ function applyProject(p){
   var norm = projectLines(p,false), hl = projectLines(p,true);
   p.hot = [];
   for (var r=0;r<PROJ_H;r++){ SCREEN[p.row+r] = parseLine(norm[r], p.row+r); p.hot.push(parseLine(hl[r], p.row+r)); }
+  // icons are centred on the axis of the 7 px ones; up to 12 px still leave an empty column before the text
+  p.iconCol = ICON_COL + ((7 - p.icon[0].length) >> 1);
   var cells = pixToCells(p.icon, PCOL);
-  for (var rr=0; rr<cells.length; rr++) for (var c=0;c<cells[rr].length;c++){ if (cells[rr][c]) SCREEN[p.row+rr][ICON_COL+c] = cells[rr][c]; }
+  for (var rr=0; rr<cells.length; rr++) for (var c=0;c<cells[rr].length;c++){ if (cells[rr][c]) SCREEN[p.row+rr][p.iconCol+c] = cells[rr][c]; }
   // same icon with the eyes shut (p.shut, by default 'k' becomes 'n'), drawn for a few ticks so the icon blinks
   var shut = p.shut || {k:'n'};
   p.wink = pixToCells(p.icon.map(function(row){ return row.replace(/./g,function(ch){ return shut[ch]||ch; }); }), PCOL);
@@ -807,8 +822,8 @@ function placeLinks(){
   var u=cw/dpr, v=ch/dpr, ox=canvas.offsetLeft, oy=canvas.offsetTop;
   for (var i=0;i<links.length;i++){
     var p=PROJECTS[i], st=links[i].style;
-    st.left=(ox+(ICON_COL-1)*u)+'px'; st.top=(oy+p.row*v)+'px';
-    st.width=((COLS-ICON_COL)*u)+'px'; st.height=(PROJ_H*v)+'px';
+    st.left=(ox+(p.iconCol-1)*u)+'px'; st.top=(oy+p.row*v)+'px';
+    st.width=((COLS-p.iconCol)*u)+'px'; st.height=(PROJ_H*v)+'px';
   }
   for (var k=0;k<sublinks.length;k++){
     var sl=sublinks[k], at=sl.p.subAt[sl.j], ss=sl.a.style;
@@ -822,7 +837,7 @@ function drawIcons(){
     if (!forceBlink && ph >= BLINK_LEN && !(i===hot && ph >= 40 && ph < 40+BLINK_LEN)) continue;
     for (var r=0;r<p.wink.length;r++) for (var c=0;c<p.wink[r].length;c++){
       var cell = p.wink[r][c]; if (!cell) continue;
-      putCell(ctx, p.row+r, ICON_COL+c, cell.ch, cell.fg, cell.bg, true);
+      putCell(ctx, p.row+r, p.iconCol+c, cell.ch, cell.fg, cell.bg, true);
     }
   }
 }
